@@ -121,6 +121,16 @@ class MigrationPipelineTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "must be finite"):
                         ext.build_extract_query(last_watermark, current_watermark)
 
+    def test_boolean_watermark_bounds_are_rejected(self):
+        ext = IncrementalExtractor("accounts", "updated_at")
+        for last_watermark, current_watermark in ((False, 1), (0, True)):
+            with self.subTest(
+                last_watermark=last_watermark,
+                current_watermark=current_watermark,
+            ):
+                with self.assertRaisesRegex(ValueError, "cannot be a boolean"):
+                    ext.build_extract_query(last_watermark, current_watermark)
+
     def test_finite_decimal_watermark_bounds_are_preserved(self):
         ext = IncrementalExtractor("accounts", "updated_at")
         last_watermark = Decimal("100.25")

@@ -40,6 +40,8 @@ class IncrementalExtractor:
         """Reject absent and non-finite numeric bounds before driver binding."""
         if value is None:
             raise ValueError(f"{field_name} cannot be None")
+        if isinstance(value, bool):
+            raise ValueError(f"{field_name} cannot be a boolean")
         if isinstance(value, float) and not math.isfinite(value):
             raise ValueError(f"{field_name} must be finite")
         if isinstance(value, Decimal) and not value.is_finite():
