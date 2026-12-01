@@ -160,6 +160,22 @@ class MigrationPipelineTests(unittest.TestCase):
         self.assertIs(parameters["last_watermark"], last_watermark)
         self.assertIs(parameters["current_watermark"], current_watermark)
 
+    def test_mock_extract_batch_accepts_non_negative_integer_counts(self):
+        ext = IncrementalExtractor("accounts", "updated_at")
+
+        self.assertEqual(ext.extract_mock_batch(0)["records_count"], 0)
+        self.assertEqual(ext.extract_mock_batch(25)["records_count"], 25)
+
+    def test_mock_extract_batch_rejects_invalid_counts(self):
+        ext = IncrementalExtractor("accounts", "updated_at")
+
+        for count in (-1, 1.5, True, "10", None):
+            with self.subTest(count=count):
+                with self.assertRaisesRegex(
+                    ValueError, "non-negative integer"
+                ):
+                    ext.extract_mock_batch(count)
+
     def test_reconciliation_audit(self):
         audit = ReconciliationAuditor.audit_parity(
             1000, 1000, 50000.0, 50000.0
@@ -269,5 +285,3 @@ class MigrationPipelineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-

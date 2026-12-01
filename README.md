@@ -117,7 +117,7 @@ python -m src.migration.incremental_extractor
 
 ---
 
-`build_extract_query` returns `(sql, parameters)`. Pass both parts to a database API that supports named `:parameter` binding; do not format the parameter values into the SQL string. Watermark bounds must be mutually comparable and finite when numeric, booleans are rejected, and `current_watermark` must be strictly greater than `last_watermark`. The unit tests use only Python's standard library and can run before installing the cloud and dbt dependencies. Invalid row counts, unsupported total types, and NaN or infinite financial totals raise `ValueError` rather than producing an audit result.
+`build_extract_query` returns `(sql, parameters)`. Pass both parts to a database API that supports named `:parameter` binding; do not format the parameter values into the SQL string. Watermark bounds must be mutually comparable and finite when numeric, booleans are rejected, and `current_watermark` must be strictly greater than `last_watermark`. The synthetic `extract_mock_batch` helper accepts only non-negative integer counts and rejects booleans and other types. The unit tests use only Python's standard library and can run before installing the cloud and dbt dependencies. Invalid row counts, unsupported total types, and NaN or infinite financial totals raise `ValueError` rather than producing an audit result.
 
 ## Scope and licensing
 

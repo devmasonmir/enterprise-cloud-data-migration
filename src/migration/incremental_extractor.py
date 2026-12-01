@@ -81,6 +81,8 @@ class IncrementalExtractor:
         return query, parameters
 
     def extract_mock_batch(self, count: int = 500) -> Dict[str, Any]:
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise ValueError("count must be a non-negative integer")
         logger.info(
             "Extracted %s incremental records from %s", count, self.table_name
         )
@@ -98,4 +100,3 @@ if __name__ == "__main__":
     )
     print("Extract Query:", sql)
     print("Parameters:", params)
-
