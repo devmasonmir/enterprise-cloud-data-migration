@@ -34,12 +34,41 @@ class MedallionTests(unittest.TestCase):
             row("a", amount="9.00", ingested_at="2026-01-01T00:00:00Z"),
         ])
 
+        self.assertEqual(output["silver_count"], 0)
+        self.assertEqual(output["gold_customer_orders"], [])
+        self.assertEqual(output["rejected"], [
+            {
+                "index": 0,
+                "reason": "conflicting duplicate order_id at identical ingested_at",
+            },
+            {
+                "index": 1,
+                "reason": "conflicting duplicate order_id at identical ingested_at",
+            },
+        ])
+
+    def test_conflicting_ingestion_tie_is_order_independent(self):
+        first = row("a", amount="4.00")
+        second = row("a", amount="9.00")
+
+        forward = medallion_batch([first, second])
+        reversed_batch = medallion_batch([second, first])
+
+        self.assertEqual(forward, reversed_batch)
+
+    def test_newer_record_wins_after_an_older_conflict(self):
+        output = medallion_batch([
+            row("a", amount="4.00", ingested_at="2026-01-01T00:00:00Z"),
+            row("a", amount="9.00", ingested_at="2026-01-01T00:00:00Z"),
+            row("a", amount="12.00", ingested_at="2026-01-02T00:00:00Z"),
+        ])
+
         self.assertEqual(output["silver_count"], 1)
-        self.assertEqual(output["gold_customer_orders"][0]["total_amount"], "4.00")
-        self.assertEqual(output["rejected"], [{
-            "index": 1,
-            "reason": "conflicting duplicate order_id at identical ingested_at",
-        }])
+        self.assertEqual(output["gold_customer_orders"][0]["total_amount"], "12.00")
+        self.assertEqual(
+            [item["index"] for item in output["rejected"]],
+            [0, 1],
+        )
 
     def test_exact_ingestion_tie_is_idempotent(self):
         duplicate = row("a", amount="4.00")

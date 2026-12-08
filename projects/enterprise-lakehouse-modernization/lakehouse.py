@@ -54,20 +54,38 @@ def medallion_batch(records):
         except (ValueError, TypeError) as exc:
             errors.append({"index": index, "reason": str(exc)})
 
-    deduplicated = {}
+    records_by_timestamp = {}
+    latest_ingestion = {}
     for record in valid:
-        previous = deduplicated.get(record["order_id"])
-        if previous is None or record["ingested_at"] > previous["ingested_at"]:
-            deduplicated[record["order_id"]] = record
-        elif record["ingested_at"] == previous["ingested_at"]:
-            payload_fields = ("customer_id", "amount", "event_time")
-            if any(record[field] != previous[field] for field in payload_fields):
-                errors.append({
-                    "index": record["_source_index"],
+        order_id = record["order_id"]
+        ingested_at = record["ingested_at"]
+        records_by_timestamp.setdefault((order_id, ingested_at), []).append(record)
+        if (
+            order_id not in latest_ingestion
+            or ingested_at > latest_ingestion[order_id]
+        ):
+            latest_ingestion[order_id] = ingested_at
+
+    deduplicated = {}
+    payload_fields = ("customer_id", "amount", "event_time")
+    for (order_id, ingested_at), candidates in records_by_timestamp.items():
+        first = candidates[0]
+        has_conflict = any(
+            any(candidate[field] != first[field] for field in payload_fields)
+            for candidate in candidates[1:]
+        )
+        if has_conflict:
+            errors.extend(
+                {
+                    "index": candidate["_source_index"],
                     "reason": (
                         "conflicting duplicate order_id at identical ingested_at"
                     ),
-                })
+                }
+                for candidate in candidates
+            )
+        elif ingested_at == latest_ingestion[order_id]:
+            deduplicated[order_id] = first
 
     totals = {}
     for record in deduplicated.values():
