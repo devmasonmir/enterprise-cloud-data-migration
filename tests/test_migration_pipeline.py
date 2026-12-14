@@ -86,6 +86,23 @@ class MigrationPipelineTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "cannot be None"):
                     ext.build_extract_query(last_watermark, current_watermark)
 
+    def test_blank_string_watermark_bounds_are_rejected(self):
+        ext = IncrementalExtractor("accounts", "updated_at")
+        for blank in ("", "   ", "\t\n"):
+            for last_watermark, current_watermark in (
+                (blank, "2026-01-02"),
+                ("2026-01-01", blank),
+            ):
+                with self.subTest(
+                    last_watermark=last_watermark,
+                    current_watermark=current_watermark,
+                ):
+                    with self.assertRaisesRegex(ValueError, "cannot be blank"):
+                        ext.build_extract_query(
+                            last_watermark,
+                            current_watermark,
+                        )
+
     def test_non_advancing_watermark_windows_are_rejected(self):
         ext = IncrementalExtractor("accounts", "updated_at")
         invalid_windows = (

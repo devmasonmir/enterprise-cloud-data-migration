@@ -42,6 +42,8 @@ class IncrementalExtractor:
             raise ValueError(f"{field_name} cannot be None")
         if isinstance(value, bool):
             raise ValueError(f"{field_name} cannot be a boolean")
+        if isinstance(value, str) and not value.strip():
+            raise ValueError(f"{field_name} cannot be blank")
         if isinstance(value, float) and not math.isfinite(value):
             raise ValueError(f"{field_name} must be finite")
         if isinstance(value, Decimal) and not value.is_finite():
