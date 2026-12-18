@@ -1,5 +1,6 @@
 """Watermark-based incremental extractor."""
 
+from datetime import date
 from decimal import Decimal
 import logging
 import math
@@ -37,11 +38,15 @@ class IncrementalExtractor:
 
     @staticmethod
     def _validate_watermark_bound(value: Any, field_name: str) -> None:
-        """Reject absent and non-finite numeric bounds before driver binding."""
+        """Require a supported scalar bound before database driver binding."""
         if value is None:
             raise ValueError(f"{field_name} cannot be None")
         if isinstance(value, bool):
             raise ValueError(f"{field_name} cannot be a boolean")
+        if not isinstance(value, (str, int, float, Decimal, date)):
+            raise ValueError(
+                f"{field_name} must be a supported scalar watermark"
+            )
         if isinstance(value, str) and not value.strip():
             raise ValueError(f"{field_name} cannot be blank")
         if isinstance(value, float) and not math.isfinite(value):

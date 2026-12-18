@@ -1,5 +1,5 @@
 from decimal import Decimal
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import sqlite3
 import unittest
 
@@ -148,6 +148,26 @@ class MigrationPipelineTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "cannot be a boolean"):
                     ext.build_extract_query(last_watermark, current_watermark)
 
+    def test_container_and_object_watermarks_are_rejected_before_binding(self):
+        ext = IncrementalExtractor("accounts", "updated_at")
+        invalid_values = ([], [1], (), (1,), {}, {"value": 1}, {1}, object())
+
+        for value in invalid_values:
+            for last_watermark, current_watermark in ((value, 2), (1, value)):
+                with self.subTest(
+                    value_type=type(value).__name__,
+                    endpoint=(
+                        "last" if last_watermark is value else "current"
+                    ),
+                ):
+                    with self.assertRaisesRegex(
+                        ValueError, "supported scalar watermark"
+                    ):
+                        ext.build_extract_query(
+                            last_watermark,
+                            current_watermark,
+                        )
+
     def test_finite_decimal_watermark_bounds_are_preserved(self):
         ext = IncrementalExtractor("accounts", "updated_at")
         last_watermark = Decimal("100.25")
@@ -168,6 +188,19 @@ class MigrationPipelineTests(unittest.TestCase):
         ext = IncrementalExtractor("accounts", "updated_at")
         last_watermark = datetime(2026, 1, 1, tzinfo=timezone.utc)
         current_watermark = datetime(2026, 1, 2, tzinfo=timezone.utc)
+
+        _, parameters = ext.build_extract_query(
+            last_watermark,
+            current_watermark,
+        )
+
+        self.assertIs(parameters["last_watermark"], last_watermark)
+        self.assertIs(parameters["current_watermark"], current_watermark)
+
+    def test_date_watermark_bounds_are_preserved(self):
+        ext = IncrementalExtractor("accounts", "updated_at")
+        last_watermark = date(2026, 1, 1)
+        current_watermark = date(2026, 1, 2)
 
         _, parameters = ext.build_extract_query(
             last_watermark,
